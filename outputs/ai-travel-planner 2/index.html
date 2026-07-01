@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="AI Travel Planner generates flights, hotels, activities, budget, weather, and map links for your next trip."
+    />
+    <title>AI Travel Planner</title>
+    <link rel="preconnect" href="https://api.open-meteo.com" />
+    <link rel="preconnect" href="https://geocoding-api.open-meteo.com" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="planner-panel" aria-label="Trip planner form">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" role="img">
+              <path d="M4 18.5 28 5l-6.5 24-6.1-9.2L6.2 24 4 18.5Z" />
+            </svg>
+          </div>
+          <div>
+            <p class="eyebrow">AI Travel Planner</p>
+            <h1>Build a complete trip plan</h1>
+          </div>
+        </div>
+
+        <form id="tripForm" class="trip-form">
+          <label>
+            Leaving from
+            <input id="origin" name="origin" type="text" placeholder="San Francisco" required />
+          </label>
+
+          <label>
+            Destination
+            <input id="destination" name="destination" type="text" placeholder="Tokyo" required />
+          </label>
+
+          <div class="field-grid">
+            <label>
+              Start date
+              <input id="startDate" name="startDate" type="date" required />
+            </label>
+
+            <label>
+              End date
+              <input id="endDate" name="endDate" type="date" required />
+            </label>
+          </div>
+
+          <div class="field-grid">
+            <label>
+              Travelers
+              <input id="travelers" name="travelers" type="number" min="1" max="12" value="2" required />
+            </label>
+
+            <label>
+              Budget style
+              <select id="style" name="style">
+                <option value="balanced">Balanced</option>
+                <option value="budget">Budget</option>
+                <option value="comfort">Comfort</option>
+                <option value="luxury">Luxury</option>
+              </select>
+            </label>
+          </div>
+
+          <fieldset>
+            <legend>Interests</legend>
+            <div class="interest-grid">
+              <label><input type="checkbox" name="interests" value="food" checked /> Food</label>
+              <label><input type="checkbox" name="interests" value="culture" checked /> Culture</label>
+              <label><input type="checkbox" name="interests" value="nature" /> Nature</label>
+              <label><input type="checkbox" name="interests" value="shopping" /> Shopping</label>
+              <label><input type="checkbox" name="interests" value="nightlife" /> Nightlife</label>
+              <label><input type="checkbox" name="interests" value="family" /> Family</label>
+            </div>
+          </fieldset>
+
+          <button class="primary-action" type="submit">
+            <span>Generate plan</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </form>
+      </section>
+
+      <section class="results-panel" aria-live="polite">
+        <div class="hero-visual">
+          <img
+            src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=80"
+            alt="Mountain road leading toward a scenic destination"
+          />
+          <div class="hero-overlay">
+            <p id="tripBadge">Ready when you are</p>
+            <h2 id="tripTitle">Your generated trip appears here</h2>
+          </div>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <p>
+            Enter a destination and dates to generate flights, hotels, daily activities,
+            budget, weather, and map links.
+          </p>
+        </div>
+
+        <div id="loadingState" class="loading-state hidden">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Generating your trip plan...</p>
+        </div>
+
+        <div id="planOutput" class="plan-output hidden">
+          <div class="toolbar">
+            <button id="saveTrip" class="ghost-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+                <path d="M17 21v-8H7v8M7 3v5h8" />
+              </svg>
+              Save
+            </button>
+            <button id="downloadTrip" class="ghost-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+              </svg>
+              Export
+            </button>
+            <button id="printTrip" class="ghost-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <path d="M6 14h12v7H6z" />
+              </svg>
+              Print
+            </button>
+          </div>
+
+          <div class="summary-grid">
+            <article>
+              <span>Flights</span>
+              <strong id="flightSummary">$0</strong>
+            </article>
+            <article>
+              <span>Hotels</span>
+              <strong id="hotelSummary">$0</strong>
+            </article>
+            <article>
+              <span>Total budget</span>
+              <strong id="budgetSummary">$0</strong>
+            </article>
+            <article>
+              <span>Weather</span>
+              <strong id="weatherSummary">Loading</strong>
+            </article>
+          </div>
+
+          <div class="section-grid">
+            <section class="content-section">
+              <div class="section-heading">
+                <h3>Flight Options</h3>
+                <a id="flightSearchLink" target="_blank" rel="noreferrer">Search flights</a>
+              </div>
+              <div id="flightsList" class="card-list"></div>
+            </section>
+
+            <section class="content-section">
+              <div class="section-heading">
+                <h3>Hotel Picks</h3>
+                <a id="hotelSearchLink" target="_blank" rel="noreferrer">Search hotels</a>
+              </div>
+              <div id="hotelsList" class="card-list"></div>
+            </section>
+          </div>
+
+          <section class="content-section">
+            <div class="section-heading">
+              <h3>Daily Activities</h3>
+              <a id="mapSearchLink" target="_blank" rel="noreferrer">Open map</a>
+            </div>
+            <div id="activitiesList" class="itinerary-list"></div>
+          </section>
+
+          <div class="section-grid">
+            <section class="content-section">
+              <h3>Budget Breakdown</h3>
+              <div id="budgetList" class="budget-list"></div>
+            </section>
+
+            <section class="content-section">
+              <h3>Weather Forecast</h3>
+              <div id="weatherList" class="weather-list"></div>
+            </section>
+          </div>
+
+          <section class="content-section">
+            <h3>Map Shortcuts</h3>
+            <div id="mapsList" class="map-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
